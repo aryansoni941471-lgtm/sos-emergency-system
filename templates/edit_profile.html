@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  SOS EMERGENCY SYSTEM
+  File: edit_profile.html
+-->
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Edit Profile — SOS Emergency System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <div class="nav-logo">
+        <div class="logo-icon-sm">SOS</div>
+        <span class="nav-brand">Emergency <span>System</span></span>
+      </div>
+      <ul class="nav-links">
+        <li><button class="nav-link" onclick="window.location.href='/home'"><i data-lucide="home"></i> Dashboard</button></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme"><i data-lucide="moon"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="main-content">
+    <div class="auth-page" style="min-height: auto; padding: 0;">
+      <div class="auth-card" style="max-width: 650px; padding: 40px;">
+        
+        <h2 style="font-size: 2rem; margin-bottom: 8px;">Edit Account Profile</h2>
+        <p style="color: var(--txt-secondary); margin-bottom: 32px;">Ensure your personal and medical information is accurate.</p>
+
+        {% if success %}
+        <div style="background: rgba(16, 185, 129, 0.1); color: var(--clr-green); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 24px; font-weight: 600;">
+            <i data-lucide="check-circle"></i> {{ success }}
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          <!-- Profile Photo Section -->
+          <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 32px;">
+            <div style="position: relative; width: 120px; height: 120px; margin-bottom: 16px;">
+              <div id="photoPreviewContainer" style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 4px solid var(--border); background: var(--bg-input); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-md);">
+                {% if user.profile_pic and user.profile_pic != 'default-avatar.png' %}
+                  <img id="photoPreview" src="{{ url_for('static', filename='uploads/profiles/' + user.profile_pic) }}" style="width: 100%; height: 100%; object-fit: cover;" />
+                {% else %}
+                  <div id="photoPlaceholder" style="font-size: 3rem; font-weight: 800; color: var(--txt-muted); font-family: var(--font-heading);">{{ user.username[0].upper() if user.username else 'U' }}</div>
+                  <img id="photoPreview" src="" style="width: 100%; height: 100%; object-fit: cover; display: none;" />
+                {% endif %}
+              </div>
+              <label for="profile_pic" style="position: absolute; bottom: 0; right: 0; width: 36px; height: 36px; background: var(--clr-red); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: var(--transition);">
+                <i data-lucide="camera" style="width: 18px; height: 18px;"></i>
+                <input type="file" id="profile_pic" name="profile_pic" accept="image/*" style="display: none;" onchange="previewImage(this)" />
+              </label>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--txt-secondary);">Click the camera icon to update your photo.</p>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Username</label>
+              <input name="username" type="text" value="{{ user.username }}" required />
+            </div>
+            <div class="input-group">
+              <label>Mobile Number</label>
+              <input name="mobile" type="tel" value="{{ user.mobile }}" required pattern="[0-9]{10}"/>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label>Email (Verified)</label>
+              <input type="text" value="{{ user.email }}" disabled style="opacity: 0.6; cursor: not-allowed;" />
+            </div>
+            <div class="input-group">
+              <label>Date of Birth</label>
+              <input name="dob" type="date" value="{{ user.dob }}" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label>Gender</label>
+              <select name="gender">
+                <option value="Not Specified" {% if user.gender == 'Not Specified' %}selected{% endif %}>Not Specified</option>
+                <option value="Male" {% if user.gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if user.gender == 'Female' %}selected{% endif %}>Female</option>
+                <option value="Other" {% if user.gender == 'Other' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>Blood Group</label>
+              <select name="blood_group">
+                <option value="Unknown" {% if user.blood_group == 'Unknown' %}selected{% endif %}>Unknown</option>
+                <option value="A+" {% if user.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                <option value="A-" {% if user.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                <option value="B+" {% if user.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                <option value="B-" {% if user.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                <option value="O+" {% if user.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                <option value="O-" {% if user.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                <option value="AB+" {% if user.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                <option value="AB-" {% if user.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+              <label>Emergency Home Address</label>
+              <input name="emergency_address" type="text" value="{{ user.emergency_address }}" placeholder="Street, City, Pin" />
+          </div>
+
+          <div class="input-group" style="margin-bottom: 32px;">
+              <label>Medical Conditions / Notes</label>
+              <textarea name="medical_conditions" style="width: 100%; min-height: 100px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-input); border: none; color: inherit; font-family: inherit; resize: vertical;">{{ user.medical_conditions }}</textarea>
+          </div>
+
+          <div style="display: flex; gap: 16px;">
+            <button type="submit" class="btn-primary" style="flex: 2;"><i data-lucide="save"></i> Save Changes</button>
+            <button type="button" class="btn-outline" style="flex: 1;" onclick="window.location.href='/home'">Cancel</button>
+          </div>
+        </form>
+
+        <div class="divider">security actions</div>
+        <div style="text-align: center;">
+            <a href="/change_password" class="auth-link" style="font-size: 0.9rem;"><i data-lucide="key"></i> Change Your Account Password</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function previewImage(input) {
+      const container = document.getElementById('photoPreviewContainer');
+      const placeholder = document.getElementById('photoPlaceholder');
+      const preview = document.getElementById('photoPreview');
+      
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          if (placeholder) placeholder.style.display = 'none';
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+          container.style.borderColor = 'var(--clr-red)';
+        }
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+  </script>
+  <script src="{{ url_for('static', filename='sos-main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  SOS EMERGENCY SYSTEM
+  File: index.html
+-->
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — SOS Emergency System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}"/>
+  <!-- Leaflet Map CSS - free open source map library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- ============================================
+       NAVBAR - Top navigation bar
+       ============================================ -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+
+      <!-- Left: Logo -->
+      <div class="nav-logo">
+        <div class="logo-icon-sm">SOS</div>
+        <span class="nav-brand">Emergency <span>System</span></span>
+      </div>
+
+      <!-- Center: Main Links -->
+      <ul class="nav-links" id="navLinks">
+        <li><button class="nav-link active" onclick="switchSection('home')"><i data-lucide="home"></i> Home</button></li>
+        <li><button class="nav-link" onclick="switchSection('content')"><i data-lucide="book-open"></i> Content</button></li>
+        <li><button class="nav-link" onclick="switchSection('guardian')"><i data-lucide="shield-alert"></i> Guardian</button></li>
+        <li><button class="nav-link" onclick="switchSection('volunteers')"><i data-lucide="heart-handshake"></i> Volunteers</button></li>
+        <li><button class="nav-link" onclick="switchSection('contacts')"><i data-lucide="users"></i> Contacts</button></li>
+        <li><button class="nav-link" onclick="switchSection('about')"><i data-lucide="info"></i> About</button></li>
+        <li><button class="nav-link" onclick="switchSection('profile')"><i data-lucide="user"></i> Profile</button></li>
+        <li><a href="/evidence_gallery" class="nav-link" style="text-decoration: none;"><i data-lucide="video"></i> Vault</a></li>
+      </ul>
+
+      <!-- Right: Actions -->
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="hamburger" id="hamburgerBtn" onclick="toggleMobileNav()">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- ============================================
+       MAIN CONTENT (Multi-section page)
+       ============================================ -->
+  <div class="main-content">
+
+    <!-- MAIN DASHBOARD (Home) -->
+    <section id="section-home" class="page-section active">
+      
+      <!-- HERO WELCOME BANNER -->
+      <div class="hero-banner">
+        <div class="hero-noise"></div>
+        <div class="hero-orb orb-blue"></div>
+        <div class="hero-orb orb-purple"></div>
+        <div class="hero-orb orb-red"></div>
+
+        <div class="hero-banner-content">
+          <div class="hero-left">
+            <div class="hero-system-badge"><i data-lucide="shield-check"></i> System Ready</div>
+            <h1 class="hero-welcome-title">Hello, <span id="welcomeName">{{ session.get('username', 'User') }}</span></h1>
+            <div id="voiceStatus" class="voice-status-pill"><i data-lucide="mic-off"></i> Voice SOS Off</div>
+            <div id="waveform-container" class="waveform-container" style="display: none;">
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+              <div class="waveform-bar"></div>
+            </div>
+            <p class="hero-welcome-sub">Be prepared. Stay safe.</p>
+          </div>
+          <div class="hero-right" style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 12px;">
+            <div id="heroProfilePic" style="width: 64px; height: 64px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); overflow: hidden; display: none; box-shadow: var(--shadow-md);">
+               <img src="" id="heroImg" style="width: 100%; height: 100%; object-fit: cover;" />
+            </div>
+            <div class="hero-system-badge" style="background: rgba(16, 185, 129, 0.2); border-color: var(--clr-green); color: #fff;"><i data-lucide="activity"></i> Active Monitoring</div>
+            <p class="hero-desc" style="font-size: 0.85rem; opacity: 0.8; margin-top: 8px;">Location sync active in background.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- BIG SOS BUTTON ZONE -->
+      <div class="sos-section">
+        <div class="sos-rings">
+          <div class="sos-ring r1"></div>
+          <div class="sos-ring r2"></div>
+          <div class="sos-ring r3"></div>
+          <button id="sosBtn" class="sos-btn" onmousedown="holdSOSStart()" onmouseup="holdSOSCancel()" onmouseleave="holdSOSCancel()" ontouchstart="holdSOSStart()" ontouchend="holdSOSCancel()">
+            <span class="sos-text">SOS</span>
+            <span class="sos-subtext">HOLD 3 SEC</span>
+          </button>
+        </div>
+        <p class="sos-hint" id="sosHint">
+          Press and hold for 3 seconds to trigger a secure emergency alert. This will notify your registered contacts with your live location.
+        </p>
+
+        <!-- Dynamic Cancel Area -->
+        <div id="sosActionArea" style="margin-top: 15px;"></div>
+      </div>
+      
+      <!-- QUICK ACTION CARDS -->
+      <h3 class="section-label">Quick Actions</h3>
+      <div class="action-grid">
+        <div class="action-card" onclick="openMaps()">
+          <div class="action-icon"><i data-lucide="hospital"></i></div>
+          <div class="action-title">Hospitals</div>
+          <div class="action-sub">Find nearest centers</div>
+        </div>
+        <div class="action-card" onclick="openMaps('police')">
+          <div class="action-icon"><i data-lucide="shield"></i></div>
+          <div class="action-title">Police</div>
+          <div class="action-sub">Find local stations</div>
+        </div>
+        <div class="action-card" onclick="toggleVoiceTrigger()">
+          <div class="action-icon"><i data-lucide="mic"></i></div>
+          <div class="action-title">Voice SOS</div>
+          <div class="action-sub">"Help", "Bachao", "Save Me"</div>
+          <div class="action-toggle" id="voiceToggle"></div>
+        </div>
+        <div class="action-card" onclick="scheduleFakeCall()">
+          <div class="action-icon"><i data-lucide="phone"></i></div>
+          <div class="action-title">Fake Call</div>
+          <div class="action-sub">Escape situational danger</div>
+        </div>
+        <div class="action-card" onclick="toggleSiren()">
+          <div class="action-icon"><i data-lucide="siren"></i></div>
+          <div class="action-title">Siren</div>
+          <div class="action-sub">Play loud siren</div>
+          <div class="action-toggle" id="sirenToggle"></div>
+        </div>
+        <div class="action-card" onclick="testMicrophone()" style="border-color: var(--clr-blue);">
+          <div class="action-icon" style="color: var(--clr-blue);"><i data-lucide="activity"></i></div>
+          <div class="action-title">Mic Test</div>
+          <div class="action-sub">Run diagnostics</div>
+        </div>
+      </div>
+      
+      <!-- Live Map Embed -->
+      <h3 class="section-label" style="margin-top: 32px;">Live Location Tracker</h3>
+      <div class="map-section">
+        <div class="map-header">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="action-icon icon-md"><i data-lucide="map-pin"></i></span>
+            <div>
+              <div style="font-size: 0.95rem; font-weight: 700;">My Current Position</div>
+              <div class="map-coords" id="mapCoordsText">Waiting for GPS signal...</div>
+            </div>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--txt-secondary);">SYNC</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="syncToggle" checked onchange="toggleLocationSync()" />
+              <div class="toggle-slider"></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="map-container" id="mapContainer">
+          <div id="liveMap" style="width: 100%; height: 100%;"></div>
+        </div>
+
+        <div class="map-actions">
+          <button class="btn-open-maps" onclick="openGMapsDirectly()">
+            Google Maps ↗
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 2️⃣ CONTENT SECTION -->
+    <section id="section-content" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">Safety Content</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Emergency dials and life-saving guides.</p>
+
+      <h3 class="section-label">National Emergency Numbers</h3>
+      <div class="numbers-grid">
+        <a href="tel:112" class="number-card unified" onclick="toastDialing('112')">
+          <div class="number-icon"><i data-lucide="triangle-alert"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Unified Emergency</div><div class="number-val" style="margin-left: 0;">112</div></div>
+        </a>
+        <a href="tel:100" class="number-card police" onclick="toastDialing('100')">
+          <div class="number-icon"><i data-lucide="shield"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Police</div><div class="number-val" style="margin-left: 0;">100</div></div>
+        </a>
+        <a href="tel:108" class="number-card ambulance" onclick="toastDialing('108')">
+          <div class="number-icon"><i data-lucide="ambulance"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Ambulance</div><div class="number-val" style="margin-left: 0;">108</div></div>
+        </a>
+        <a href="tel:101" class="number-card fire" onclick="toastDialing('101')">
+          <div class="number-icon"><i data-lucide="flame"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Fire Brigade</div><div class="number-val" style="margin-left: 0;">101</div></div>
+        </a>
+        <a href="tel:1091" class="number-card women" onclick="toastDialing('1091')">
+          <div class="number-icon"><i data-lucide="user"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Women Helpline</div><div class="number-val" style="margin-left: 0;">1091</div></div>
+        </a>
+        <a href="tel:1098" class="number-card child" onclick="toastDialing('1098')">
+          <div class="number-icon"><i data-lucide="baby"></i></div>
+          <div><div class="number-title" style="font-size: 0.85rem; font-weight: 700; color: var(--txt-secondary);">Child Helpline</div><div class="number-val" style="margin-left: 0;">1098</div></div>
+        </a>
+      </div>
+
+      <h3 class="section-label" style="margin-top: 32px;">First Aid Guides</h3>
+      <div class="content-grid">
+        <div class="content-card" onclick="showFirstAid('cpr')">
+          <div class="content-icon"><i data-lucide="activity"></i></div>
+          <h3 class="action-title">Performing CPR</h3>
+          <p class="action-sub">Life-saving step-by-step instructions.</p>
+        </div>
+        <div class="content-card" onclick="showFirstAid('bleeding')">
+          <div class="content-icon"><i data-lucide="droplet"></i></div>
+          <h3 class="action-title">Bleeding Control</h3>
+          <p class="action-sub">Stop severe bleeding immediately.</p>
+        </div>
+        <div class="content-card" onclick="showFirstAid('burns')">
+          <div class="content-icon"><i data-lucide="flame"></i></div>
+          <h3 class="action-title">Burns Response</h3>
+          <p class="action-sub">Treat thermal and chemical burns.</p>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- GUARDIAN TIMER SECTION -->
+    <section id="section-guardian" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">Guardian Timer</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Set a check-in timer. If it expires, we'll alert your contacts automatically.</p>
+
+      <div id="guardianConfig" class="glass-card" style="max-width: 600px; margin: 0 auto 32px; display: block;">
+        <h3 class="section-label">Schedule Check-in</h3>
+        <div class="input-group">
+            <label>Duration (Minutes)</label>
+            <input type="number" id="guardianMinutes" value="15" min="1" max="1440">
+        </div>
+        <div class="input-group">
+            <label>What are you doing? (Task/Note)</label>
+            <textarea id="guardianNote" placeholder="e.g., Walking home from station..." style="min-height: 80px;"></textarea>
+        </div>
+        <button class="btn-primary" onclick="startGuardian()"><i data-lucide="play"></i> Start Guardian Protection</button>
+      </div>
+
+      <div id="guardianActive" class="glass-card" style="max-width: 600px; margin: 0 auto 32px; display: none; text-align: center;">
+          <div class="action-icon" style="color: var(--clr-blue); font-size: 3rem;"><i data-lucide="clock"></i></div>
+          <h3 style="font-size: 1.5rem; margin-bottom: 8px;">Guardian Active</h3>
+          <p id="activeGuardianNote" style="color: var(--txt-secondary); margin-bottom: 24px; font-style: italic;">"Walking home..."</p>
+          
+          <div style="font-size: 4rem; font-weight: 800; font-family: var(--font-heading); color: var(--clr-red); margin-bottom: 24px; letter-spacing: 2px;" id="guardianCountdown">--:--</div>
+          
+          <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+              <button class="btn-primary" style="flex: 2; background: var(--clr-green); min-width: 200px;" onclick="stopGuardian()"><i data-lucide="check-circle"></i> I AM SAFE</button>
+              <button class="btn-outline" style="flex: 1; min-width: 120px;" onclick="extendGuardian()"><i data-lucide="list-plus"></i> LATE (+5M)</button>
+          </div>
+          <p style="margin-top: 24px; font-size: 0.85rem; color: var(--txt-muted);">If you don't check in before the timer hits zero, an automatic SOS will be sent to your emergency contacts.</p>
+      </div>
+    </section>
+
+    <!-- 4️⃣ EMERGENCY CONTACTS SECTION -->
+    <section id="section-contacts" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">Emergency Contacts</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Who to notify during an SOS event.</p>
+
+      <div class="add-contact-form">
+        <h3 class="section-label" style="margin-bottom: 16px;">Add New Contact</h3>
+        <form class="contact-form-row" onsubmit="handleAddContact(event)">
+          <div class="input-group" style="margin-bottom: 0;">
+            <input type="text" id="contactName" class="contact-input" placeholder="Name (e.g. Dad)" required />
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <input type="tel" id="contactPhone" class="contact-input" placeholder="10-digit Phone" pattern="[0-9]{10}" maxlength="10" required />
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <input type="email" id="contactEmail" class="contact-input" placeholder="Email Address" required />
+          </div>
+          <button type="submit" class="btn-add-contact">Save Contact</button>
+        </form>
+      </div>
+
+      <h3 class="section-label">Your Contacts</h3>
+      <div class="contacts-list" id="contactsListWrap">
+        <!-- Rendered by JS -->
+        <div class="action-card" style="text-align: center; color: var(--txt-muted);">
+          Loading your emergency contacts...
+        </div>
+      </div>
+    </section>
+
+    <!-- VOLUNTEER RESPONDER SECTION -->
+    <section id="section-volunteers" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">Volunteer Network</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Help people in your community during emergencies.</p>
+
+      <div class="glass-card" style="margin-bottom: 32px; border-left: 4px solid var(--clr-blue);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="action-icon icon-md" style="background: rgba(59, 130, 246, 0.1); color: var(--clr-blue);"><i data-lucide="heart-handshake"></i></div>
+            <div>
+              <h3 style="margin: 0;">Volunteer Status</h3>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--txt-secondary);" id="volStatusText">Inactive - Not receiving nearby alerts</p>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--txt-secondary);">VOLUNTEER MODE</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="volunteerToggle" onchange="toggleVolunteerMode()" />
+              <div class="toggle-slider"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="vol-alert-dashboard">
+        <h3 class="section-label">Nearby Active Alerts</h3>
+        <div id="noVolAlerts" class="glass-card" style="text-align: center; padding: 48px 24px;">
+          <div style="opacity: 0.2; margin-bottom: 16px;"><i data-lucide="bell-off" style="width: 48px; height: 48px;"></i></div>
+          <p style="color: var(--txt-muted);">No active emergencies in your 1km radius.</p>
+        </div>
+        <div id="volAlertsList" class="alert-feed" style="display: none;">
+          <!-- Nearby alerts will be injected here -->
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-top: 32px; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+        <h3 class="section-label" style="color: var(--clr-green);"><i data-lucide="award"></i> Volunteer Impact</h3>
+        <div style="display: flex; gap: 24px; margin-top: 16px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 140px;">
+            <div style="font-size: 1.5rem; font-weight: 800;">0</div>
+            <div style="font-size: 0.75rem; color: var(--txt-secondary); text-transform: uppercase;">Lives Impacted</div>
+          </div>
+          <div style="flex: 1; min-width: 140px;">
+            <div style="font-size: 1.5rem; font-weight: 800;">0</div>
+            <div style="font-size: 0.75rem; color: var(--txt-secondary); text-transform: uppercase;">Alerts Responded</div>
+          </div>
+          <div style="flex: 1; min-width: 140px;">
+            <div style="font-size: 1.5rem; font-weight: 800;">Gold</div>
+            <div style="font-size: 0.75rem; color: var(--txt-secondary); text-transform: uppercase;">Badge Level</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5️⃣ ABOUT SECTION -->
+    <section id="section-about" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">About SOS System</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Reliable protection in critical moments.</p>
+
+      <div class="about-grid">
+        <div class="about-card" onclick="showSystemInfo('security')">
+          <div class="about-icon"><i data-lucide="lock"></i></div>
+          <h3 class="action-title">Secure Encryption</h3>
+          <p class="action-sub">All your data and location history is private.</p>
+        </div>
+        <div class="about-card" onclick="showSystemInfo('alerts')">
+          <div class="about-icon"><i data-lucide="zap"></i></div>
+          <h3 class="action-title">Zero-Latency SMS</h3>
+          <p class="action-sub">Broadcasts sent via high-priority nodes.</p>
+        </div>
+        <div class="about-card" onclick="showSystemInfo('tracking')">
+          <div class="about-icon"><i data-lucide="rss"></i></div>
+          <h3 class="action-title">Precision Sync</h3>
+          <p class="action-sub">Using combined GPS and Cell-tower data.</p>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 48px; color: var(--txt-muted); font-size: 0.85rem;">
+        &copy; 2026 SOS Emergency System. v2.0.45 Enterprise Edition.
+      </div>
+    </section>
+
+    <!-- 6️⃣ PROFILE SECTION -->
+    <section id="section-profile" class="page-section">
+      <h2 class="page-title" style="font-size: 2rem; margin-bottom: 8px;">My Profile</h2>
+      <p class="page-subtitle" style="color: var(--txt-secondary); margin-bottom: 32px;">Manage medical and account details.</p>
+
+      <div class="profile-card">
+        <div id="profAvatarContainer" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin-bottom: 16px; border: 4px solid var(--border); background: linear-gradient(135deg, var(--clr-red), var(--clr-red-dark)); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-md);">
+          <div class="profile-avatar" id="profAvatar" style="background: none; box-shadow: none; margin-bottom: 0;">U</div>
+          <img id="profImg" src="" style="width: 100%; height: 100%; object-fit: cover; display: none;" />
+        </div>
+        <div class="profile-name" id="profName">{{ session.get('username', 'Loading...') }}</div>
+        <div class="profile-username" id="profEmail">loading email...</div>
+        <div class="verified-badge"><i data-lucide="check-circle"></i> Account Verified</div>
+      </div>
+
+      <h3 class="section-label">Medical Informatics</h3>
+      <div class="profile-details">
+        <div class="detail-row">
+          <span class="detail-label">Blood Group</span>
+          <span class="detail-val blood-group" id="profBlood">Unknown</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Status</span>
+          <span class="detail-val" id="profMedical">Normal</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Emergency Address</span>
+          <span class="detail-val" id="profAddress">Not updated</span>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 16px; margin-top: 32px; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto;">
+          <button class="btn-primary" style="flex: 1;" onclick="window.location.href='/edit_profile'"><i data-lucide="edit-3"></i> Edit Profile</button>
+          <button class="btn-outline" style="flex: 1;" onclick="handleLogout()">Sign Out <i data-lucide="log-out"></i></button>
+      </div>
+    </section>
+
+  </div> <!-- end main-content -->
+
+  <!-- SOS MODAL -->
+  <div class="modal-overlay" id="sosModal">
+    <div class="modal-box">
+      <div class="modal-icon-container">
+        <i data-lucide="alert-triangle" class="modal-pulse-icon"></i>
+      </div>
+      <h2 style="font-size: 2rem; color: var(--clr-red);">SOS TRIGGERED</h2>
+      <p>Your emergency contacts are being alerted. Your live location tracking is starting.</p>
+      <div class="modal-countdown">Countdown: <span id="sosCountdownNumber">5</span>s</div>
+      <button class="btn-cancel-sos" onclick="abortSOS()"><i data-lucide="stop-circle"></i> CANCEL EMERGENCY</button>
+    </div>
+  </div>
+
+  <!-- FLOATING CHATBOT -->
+  <div class="chatbot-container" id="chatbotContainer">
+      <div class="chatbot-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div id="chatbotVoiceIndicator" class="voice-dot" style="display: none; width: 10px; height: 10px;"></div>
+            <span style="font-weight: 700;">AI Emergency Advisor</span>
+          </div>
+          <button style="color: #fff;" onclick="toggleChatbot()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="chatbot-messages" id="chatbotMessages">
+          <div class="chat-msg ai">Hello! I am your AI Emergency Advisor. Describe your situation for guidance.</div>
+      </div>
+      <div class="chatbot-input">
+          <button id="chatMicBtn" onclick="toggleChatVoice()" style="color: var(--clr-blue); font-size: 1.4rem; padding: 0 5px;" title="Speak to AI">
+            <i data-lucide="mic"></i>
+          </button>
+          <input type="text" id="chatInput" placeholder="Ask anything..." onkeypress="handleChatKeyPress(event)">
+          <button onclick="sendChatMessage()" style="color: var(--clr-red); font-size: 1.4rem;"><i data-lucide="send"></i></button>
+      </div>
+  </div>
+  <button class="floating-chat-btn" id="floatingChatBtn" onclick="toggleChatbot()"><i data-lucide="message-square"></i></button>
+
+  <!-- Info Modal -->
+  <div id="infoModal" class="modal-overlay">
+    <div class="modal-box" style="text-align: left;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+        <div style="display: flex; gap: 16px; align-items: center;">
+            <div id="infoIcon" class="action-icon icon-md"><i data-lucide="info"></i></div>
+            <div>
+                <h2 id="infoTitle" style="margin: 0;">Information</h2>
+                <p id="infoSubtitle" style="margin: 0; color: var(--txt-muted); font-size: 0.85rem;">Quick Guide</p>
+            </div>
+        </div>
+        <button onclick="closeInfoModal()" style="font-size: 1.5rem; opacity: 0.5;"><i data-lucide="x"></i></button>
+      </div>
+      <div id="infoBody" style="margin-bottom: 32px; line-height: 1.6;">
+        <!-- Injected content -->
+      </div>
+      <button class="btn-primary" onclick="closeInfoModal()">I Understand</button>
+    </div>
+  </div>
+
+  <!-- Fake Call Overlay -->
+  <div id="fakeCallOverlay" class="fake-call-overlay">
+    <div class="caller-info">
+      <div class="caller-avatar"><i data-lucide="user" class="icon-lg"></i></div>
+      <div class="caller-name">Home (Mom)</div>
+      <div class="call-status">Incoming SOS Verification...</div>
+    </div>
+    <div class="call-actions">
+      <button class="call-btn btn-decline" onclick="dismissFakeCall()"><i data-lucide="x"></i></button>
+      <button class="call-btn btn-accept" onclick="dismissFakeCall()"><i data-lucide="check"></i></button>
+    </div>
+  </div>
+
+  <!-- Responder Alert Overlay (Nearby SOS Notification) -->
+  <div id="responderAlertOverlay" class="responder-alert-overlay">
+    <div class="responder-alert-content">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <span class="action-icon" style="background: rgba(255,255,255,0.2); color: #fff; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+          <i data-lucide="radio"></i>
+        </span>
+        <h2 style="margin: 0; font-family: var(--font-heading); font-style: italic;">NEARBY SOS!</h2>
+      </div>
+      <p id="responderAlertText"><strong>John Doe</strong> is in distress within 450m of your location!</p>
+      <div class="responder-alert-actions">
+        <button class="btn-alert-action btn-alert-confirm" id="btnRespondConfirm">I AM RESPONDING</button>
+        <button class="btn-alert-action btn-alert-ignore" onclick="dismissResponderAlert()">IGNORE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='sos-main.js') }}"></script>
+</body>
+</html>

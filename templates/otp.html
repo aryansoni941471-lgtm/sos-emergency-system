@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  SOS EMERGENCY SYSTEM
+  File: otp.html
+-->
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Verify OTP — SOS Emergency System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .otp-inputs { display: flex; justify-content: center; gap: 12px; margin: 32px 0; }
+    .otp-box { 
+      width: 60px; height: 70px; background: var(--bg-input); border: 2px solid transparent; 
+      border-radius: var(--radius-md); text-align: center; font-size: 2rem; font-family: var(--font-heading);
+      font-weight: 800; color: var(--txt-primary); transition: var(--transition);
+    }
+    .otp-box:focus { border-color: var(--clr-red); background: var(--bg-secondary); outline: none; box-shadow: 0 0 0 4px var(--clr-red-glow); }
+  </style>
+</head>
+<body>
+
+  <button class="theme-toggle" id="themeToggle" style="position: fixed; top: 24px; right: 24px; z-index: 1000;" title="Toggle theme"><i data-lucide="moon"></i></button>
+
+  <div class="auth-page">
+    <div class="auth-card">
+
+      <div class="auth-logo">
+        <div class="logo-icon">OTP</div>
+        <span class="logo-text">Verification <span>Required</span></span>
+      </div>
+
+      <h1 class="auth-title">Verify Account</h1>
+      <p class="auth-subtitle">Enter the 4-digit code sent to your registered email address.</p>
+
+      <form onsubmit="handleVerify(event)">
+        
+        <div class="otp-inputs">
+          <input type="text" maxlength="1" class="otp-box" required />
+          <input type="text" maxlength="1" class="otp-box" required />
+          <input type="text" maxlength="1" class="otp-box" required />
+          <input type="text" maxlength="1" class="otp-box" required />
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-bottom: 24px;">Verify & Continue <i data-lucide="shield-check"></i></button>
+
+        <div style="text-align: center;">
+            <p style="font-size: 0.85rem; color: var(--txt-secondary);">
+                Didn't receive the code? <span class="auth-link" style="cursor: pointer;" onclick="showToast('OTP resent!', 'success')">Resend Code</span>
+            </p>
+        </div>
+      </form>
+
+      <div class="divider">security first</div>
+      <div class="auth-link-text">
+        Changed your mind? <a href="{{ url_for('login') }}" class="auth-link">Back to Login</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='sos-main.js') }}"></script>
+  <script>
+    // Auto-focus next box logic (already in sos-main.js but adding here specifically for robustness)
+    const boxes = document.querySelectorAll('.otp-box');
+    boxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        if (e.target.value && idx < boxes.length - 1) {
+          boxes[idx + 1].focus();
+        }
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          boxes[idx - 1].focus();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

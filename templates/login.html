@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  SOS EMERGENCY SYSTEM
+  File: login.html
+-->
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — SOS Emergency System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Theme Toggle -->
+  <button class="theme-toggle" id="themeToggle" style="position: fixed; top: 24px; right: 24px; z-index: 1000;" title="Toggle theme"><i data-lucide="moon"></i></button>
+
+  <div class="auth-page">
+    <div class="auth-card">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="logo-icon">SOS</div>
+        <span class="logo-text">Emergency <span>System</span></span>
+      </div>
+
+      <!-- Title -->
+      <h1 class="auth-title">Welcome Back</h1>
+      <p class="auth-subtitle">Sign in to access the emergency response network.</p>
+
+      <!-- ===== Normal Login Form ===== -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        
+        <div class="input-group">
+          <label for="loginEmail">Email Address</label>
+          <div class="input-icon-wrap">
+            <span class="icon"><i data-lucide="mail"></i></span>
+            <input type="email" id="loginEmail" placeholder="name@domain.com" required/>
+          </div>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 8px;">
+          <label for="loginPassword">Password</label>
+          <div class="input-icon-wrap">
+            <span class="icon"><i data-lucide="lock"></i></span>
+            <input type="password" id="loginPassword" placeholder="Enter your password" required/>
+            <button type="button" class="eye-toggle" onclick="togglePass('loginPassword', this)"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+
+        <!-- Forgot Password Link -->
+        <div style="text-align: right; margin-bottom: 24px;">
+          <span class="auth-link" style="font-size: 0.85rem; cursor: pointer;" onclick="toggleForgotFlow(true)">Forgot Password?</span>
+        </div>
+
+        <button type="submit" class="btn-primary">Sign In <i data-lucide="log-in"></i></button>
+      </form>
+
+      <!-- ===== Forgot Password Form (Hidden by default) ===== -->
+      <form id="forgotForm" style="display: none;" onsubmit="handleForgotReq(event)">
+        
+        <div style="margin-bottom: 24px;">
+            <button type="button" onclick="toggleForgotFlow(false)" style="color: var(--clr-red); font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 4px;">
+                ← Back to Login
+            </button>
+        </div>
+
+        <h2 style="font-size: 1.5rem; margin-bottom: 8px;">Reset Password</h2>
+        <p style="color: var(--txt-secondary); font-size: 0.85rem; margin-bottom: 24px;">Enter your email to receive a recovery OTP.</p>
+        
+        <div class="input-group">
+          <label for="forgotEmail">Email Address</label>
+          <div class="input-icon-wrap">
+            <span class="icon"><i data-lucide="mail"></i></span>
+            <input type="email" id="forgotEmail" placeholder="Enter registered email" required/>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn-primary">Send Reset OTP <i data-lucide="send"></i></button>
+
+      </form>
+
+      <!-- Need Account Link -->
+      <div class="divider">New to SOS System?</div>
+      <div class="auth-link-text">
+        Don't have an account? <a href="{{ url_for('signup') }}" class="auth-link">Create Account</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='sos-main.js') }}"></script>
+</body>
+</html>

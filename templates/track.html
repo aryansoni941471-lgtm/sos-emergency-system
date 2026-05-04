@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Tracking | {{ username }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <style>
+        body { margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; background: #000; }
+        #map { flex-grow: 1; width: 100%; }
+        
+        .tracking-header { 
+            padding: 20px 24px; background: rgba(10, 15, 20, 0.95); backdrop-filter: blur(10px); 
+            border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; 
+            z-index: 1000;
+        }
+        
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 44px; height: 44px; background: var(--clr-red); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; }
+        .user-name { font-family: var(--font-heading); font-size: 1.2rem; letter-spacing: 0.02em; }
+        
+        .live-indicator { 
+            display: flex; align-items: center; gap: 8px; color: var(--clr-red); font-weight: 800; 
+            font-family: var(--font-heading); text-transform: uppercase; font-size: 0.85rem;
+            background: rgba(215,38,56,0.15); padding: 6px 14px; border-radius: var(--radius-pill);
+        }
+        .live-dot { width: 8px; height: 8px; background: var(--clr-red); border-radius: 50%; animation: pulse-sos 2s infinite; }
+        @keyframes pulse-sos { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } 100% { transform: scale(1); opacity: 1; } }
+        
+        .tracking-overlay {
+            position: absolute; bottom: 32px; left: 32px; z-index: 1000;
+            background: rgba(16, 22, 29, 0.9); padding: 16px 24px; border-radius: var(--radius-lg);
+            border: 1px solid rgba(255,255,255,0.15); box-shadow: var(--shadow-lg);
+        }
+        .status-text { font-size: 0.85rem; color: #aaa; margin-bottom: 4px; }
+        .last-seen { font-weight: 600; font-size: 1rem; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="tracking-header">
+        <div class="user-info">
+            <div class="user-avatar">{{ username[0]|upper }}</div>
+            <div>
+                <div class="user-name">Tracking: {{ username }}</div>
+                <div style="font-size: 0.75rem; color: #666; font-weight: 700;">SECURE ENCRYPTED CHANNEL</div>
+            </div>
+        </div>
+        <div class="live-indicator">
+            <div class="live-dot"></div>
+            LIVE SOS
+        </div>
+    </div>
+
+    <div id="map"></div>
+    
+    <div class="tracking-overlay">
+        <div class="status-text">Signal Status: <span style="color: var(--clr-green);">STABLE</span></div>
+        <div class="status-text" id="lastSeenLabel">Last Location Update</div>
+        <div class="last-seen" id="lastUpdateTime">Waiting for data...</div>
+    </div>
+
+    <script>
+        const targetUserId = {{ target_user_id }};
+        let map;
+        let marker;
+        let circle;
+
+        function updateMap(lat, lon) {
+            if (!map) {
+                map = L.map('map', { zoomControl: false }).setView([lat, lon], 16);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    maxZoom: 19
+                }).addTo(map);
+                
+                // Add Marker
+                marker = L.circleMarker([lat, lon], {
+                    radius: 10,
+                    fillColor: "#D72638",
+                    color: "#fff",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 1
+                }).addTo(map);
+
+                // Add pulsating effect
+                circle = L.circle([lat, lon], {
+                    radius: 50,
+                    color: '#D72638',
+                    fillColor: '#D72638',
+                    fillOpacity: 0.15,
+                    weight: 1
+                }).addTo(map);
+
+            } else {
+                map.setView([lat, lon]);
+                marker.setLatLng([lat, lon]);
+                circle.setLatLng([lat, lon]);
+            }
+
+            let now = new Date();
+            document.getElementById('lastUpdateTime').innerText = now.toLocaleTimeString();
+        }
+
+        // Initialize Socket
+        const socket = io();
+
+        // When connected, request to join the target's room
+        socket.on('connect', () => {
+            console.log("Connected to server, requesting tracking stream.");
+            socket.emit('join_tracking', { target_user_id: targetUserId });
+        });
+
+        // Listen for location updates
+        socket.on('location_updated', (data) => {
+            console.log("Received location:", data);
+            updateMap(data.lat, data.lon);
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('lastUpdateTime').innerText = "Disconnected";
+            document.getElementById('lastSeenLabel').innerText = "CONNECTION LOST";
+            document.getElementById('lastSeenLabel').style.color = "var(--clr-red)";
+        });
+    </script>
+</body>
+</html>

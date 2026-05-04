@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<!--
+  SOS EMERGENCY SYSTEM
+  File: splash.html
+  Kaam: Entry point, animation dikhana, auto signup/login redirect
+-->
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loading — SOS System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sos-main.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="splash-wrapper" id="splashWrapper">
+    <!-- Grid bg -->
+    <div class="bg-grid"></div>
+
+    <!-- Pulsing Rings -->
+    <div class="pulse-ring ring1"></div>
+    <div class="pulse-ring ring2"></div>
+    <div class="pulse-ring ring3"></div>
+
+    <div class="splash-content">
+      
+      <!-- Big Logo - Robust CSS Pulse instead of fragile Lottie -->
+      <div class="splash-logo">
+        <div class="logo-pulse-container">
+          <i data-lucide="shield-alert" style="width: 80px; height: 80px; color: var(--clr-red);"></i>
+          <div class="logo-pulse-ring"></div>
+        </div>
+      </div>
+
+      <h1 class="splash-title">Emergency<br/><span>Response System</span></h1>
+      <p class="splash-tagline">Fast. Secure. Reliable under pressure.</p>
+
+      <!-- Loading Tracker -->
+      <div class="loading-section">
+        <div class="loading-bar-track">
+          <div class="loading-bar-fill" id="loadingBarFill"></div>
+        </div>
+        <div class="loading-status" id="loadingStatus">Initializing core assets...</div>
+      </div>
+
+      <p class="splash-version">v2.0 · Stable Release</p>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='sos-main.js') }}"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

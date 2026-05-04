@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Vault | SOS System</title>
+    <link rel="stylesheet" href="/static/sos-main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --vault-bg: #0f172a;
+            --card-bg: #1e293b;
+        }
+
+        body {
+            background: var(--vault-bg);
+            color: white;
+            min-height: 100vh;
+        }
+
+        .gallery-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+        }
+
+        .title-group h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .evidence-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+        }
+
+        .evidence-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .video-preview {
+            width: 100%;
+            height: 200px;
+            background: #000;
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-gallery {
+            padding: 10px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-share {
+            background: rgba(59, 130, 246, 0.1);
+            color: #60a5fa;
+        }
+
+        .btn-share:hover { background: rgba(59, 130, 246, 0.2); }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+        }
+
+        .btn-delete:hover { background: rgba(239, 68, 68, 0.2); }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            color: #475569;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover { color: white; }
+
+        @media (max-width: 640px) {
+            .header-flex { flex-direction: column; align-items: flex-start; gap: 20px; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="gallery-container">
+        <div class="header-flex">
+            <div class="title-group">
+                <a href="/" class="back-btn">
+                    <i data-lucide="arrow-left" class="icon-sm"></i> Back to Dashboard
+                </a>
+                <h1>Evidence Vault</h1>
+            </div>
+            <div style="text-align: right">
+                <p style="color: #94a3b8; margin: 0;">Secure Cloud Storage</p>
+                <span style="font-size: 0.8rem; color: #10b981; font-weight: 700;">● SYSTEM ACTIVE</span>
+            </div>
+        </div>
+
+        <div class="grid">
+            {% if files %}
+                {% for file in files %}
+                <div class="evidence-card" id="card-{{ loop.index }}">
+                    <div class="video-preview">
+                        <video controls>
+                            <source src="{{ file.url }}" type="{{ 'video/mp4' if file.filename.endswith('.mp4') else 'video/webm' }}">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    <div class="card-content">
+                        <div class="meta">
+                            <span><i data-lucide="calendar" class="icon-xs" style="vertical-align: middle"></i> {{ file.date }}</span>
+                            <span>{{ file.size }} MB</span>
+                        </div>
+                        <div class="actions">
+                            <button class="btn-gallery btn-share" onclick="shareEvidence('{{ file.url }}')">
+                                <i data-lucide="share-2" class="icon-sm"></i> Share Link
+                            </button>
+                            <button class="btn-gallery btn-delete" onclick="deleteEvidence('{{ file.filename }}', 'card-{{ loop.index }}')">
+                                <i data-lucide="trash-2" class="icon-sm"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon"><i data-lucide="video-off" size="40"></i></div>
+                    <h3>No Evidence Found</h3>
+                    <p style="color: #64748b">Your recorded safety evidence will appear here securely.</p>
+                    <a href="/" class="btn-gallery btn-share" style="display: inline-flex; margin-top: 20px; text-decoration: none;">Go to Dashboard</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function shareEvidence(url) {
+            const fullUrl = window.location.origin + url;
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                alert("Shareable link copied to clipboard!");
+            });
+        }
+
+        function deleteEvidence(filename, cardId) {
+            if (!confirm("Are you sure you want to delete this evidence? This cannot be undone.")) return;
+
+            fetch(`/delete_evidence/${filename}`, { method: 'DELETE' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const card = document.getElementById(cardId);
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.9)';
+                        setTimeout(() => card.remove(), 300);
+                    } else {
+                        alert("Error deleting: " + data.message);
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
